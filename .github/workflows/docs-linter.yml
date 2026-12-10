@@ -1,0 +1,77 @@
+name: API and documentation quality gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/**/*.md"
+      - "docs/*.md"
+      - "docs/diagrams/*.mdj"
+      - "README.md"
+      - "src/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "compose.yaml"
+      - ".env.example"
+      - "output/*.docx"
+      - ".markdownlint.json"
+      - ".github/workflows/docs-linter.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-tests:
+    name: Runtime API integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: coffee
+          POSTGRES_USER: coffee
+          POSTGRES_PASSWORD: coffee
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U coffee -d coffee"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      PG_INTEGRATION_URL: postgres://coffee:coffee@localhost:5432/coffee
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Rebuild StarUML use-case project
+        run: npm run build:use-cases
+      - name: Rebuild Word chapter
+        run: npm run build:chapter2
+      - name: Rebuild combined introduction and chapters 1–2
+        run: npm run build:chapters12
+      - name: Run PostgreSQL-compatible API tests
+        run: npm test
+      - name: Validate OpenAPI contract
+        run: npx --yes @redocly/cli lint docs/openapi.yaml --skip-rule=info-license
+
+  markdownlint:
+    name: Lint Markdown documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run markdownlint-cli2
+        uses: DavidAnson/markdownlint-cli2-action@v24
+        with:
+          config: .markdownlint.json
+          globs: "README.md,docs/**/*.md,docs/*.md"
+          separator: ","

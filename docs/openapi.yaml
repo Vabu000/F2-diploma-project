@@ -1,0 +1,523 @@
+openapi: 3.0.3
+info:
+  title: Coffee Shop Resource API
+  version: 1.0.0
+  description: REST contract for inventory lifecycle, FEFO sales and write-off reporting.
+servers:
+  - url: https://api.example.invalid/api/v1
+    description: Replace with the deployment base URL.
+security:
+  - bearerAuth: []
+tags:
+  - name: Products
+    description: Product catalog management.
+  - name: Recipes
+    description: Versioned ingredient recipes.
+  - name: Inventory
+    description: Receipt, lot listing and lifecycle transitions.
+  - name: Sales
+    description: Idempotent sale registration and FEFO allocation.
+  - name: Reports
+    description: Administrative inventory and write-off reports.
+paths:
+  /products:
+    get:
+      tags: [Products]
+      operationId: listProducts
+      summary: List products
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: active
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Paginated products
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [Products]
+      operationId: createProduct
+      summary: Create a product
+      security: [{ bearerAuth: [] }]
+      x-required-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '201':
+          description: Product created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /products/{productId}:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    put:
+      tags: [Products]
+      operationId: replaceProduct
+      summary: Replace product configuration
+      x-required-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '200':
+          description: Updated product
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /products/{productId}/recipe:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    get:
+      tags: [Recipes]
+      operationId: getRecipe
+      summary: Get active recipe
+      x-required-roles: [ADMIN, BARISTA]
+      responses:
+        '200':
+          description: Active recipe snapshot
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Recipes]
+      operationId: updateRecipe
+      summary: Create a new recipe version
+      x-required-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeInput' }
+      responses:
+        '200':
+          description: New active version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /inventory/lots:
+    get:
+      tags: [Inventory]
+      operationId: listInventoryLots
+      summary: List inventory lots
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: productId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: state
+          in: query
+          schema: { $ref: '#/components/schemas/LotState' }
+      responses:
+        '200':
+          description: Lots sorted by FEFO priority
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LotPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Inventory]
+      operationId: receiveInventoryLot
+      summary: Receive a new lot
+      x-required-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReceiveLotInput' }
+      responses:
+        '201':
+          description: Lot received
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Lot' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /inventory/lots/{lotId}/transitions:
+    parameters:
+      - $ref: '#/components/parameters/LotId'
+    post:
+      tags: [Inventory]
+      operationId: transitionInventoryLot
+      summary: Transition a lot to another lifecycle state
+      x-required-roles: [ADMIN, BARISTA]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransitionInput' }
+      responses:
+        '200':
+          description: Lot state changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Lot' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /sales:
+    post:
+      tags: [Sales]
+      operationId: registerSale
+      summary: Register a sale and atomically consume recipe ingredients using FEFO
+      x-required-roles: [ADMIN, BARISTA]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 16, maxLength: 128, pattern: '^[A-Za-z0-9._:-]+$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaleInput' }
+      responses:
+        '201':
+          description: Sale recorded; replay of the same key returns the original result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sale' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /reports/inventory:
+    get:
+      tags: [Reports]
+      operationId: getInventoryReport
+      summary: Inventory report
+      x-required-roles: [ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - name: productId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Inventory snapshot page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LotPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /reports/write-offs:
+    get:
+      tags: [Reports]
+      operationId: getWriteOffReport
+      summary: Write-off report
+      x-required-roles: [ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Write-off report page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, pageSize, total]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/WriteOff' }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  total: { type: integer }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    LotId:
+      name: lotId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    From:
+      name: from
+      in: query
+      schema: { type: string, format: date-time }
+    To:
+      name: to
+      in: query
+      schema: { type: string, format: date-time }
+  responses:
+    Problem:
+      description: Standard API error with correlation ID
+      headers:
+        X-Correlation-Id:
+          schema: { type: string, format: uuid }
+        Retry-After:
+          description: Present for 429 responses.
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    ProductInput:
+      type: object
+      additionalProperties: false
+      required: [sku, name, unit, displayDurationMinutes]
+      properties:
+        sku: { type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9._-]+$' }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        unit: { type: string, enum: [g, ml, piece] }
+        displayDurationMinutes: { type: integer, minimum: 1, maximum: 10080 }
+        active: { type: boolean, default: true }
+    Product:
+      type: object
+      additionalProperties: false
+      required: [id, sku, name, unit, displayDurationMinutes, active, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        sku: { type: string, minLength: 1, maxLength: 64 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        unit: { type: string, enum: [g, ml, piece] }
+        displayDurationMinutes: { type: integer, minimum: 1, maximum: 10080 }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ProductPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Product' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+    RecipeItemInput:
+      type: object
+      additionalProperties: false
+      required: [ingredientProductId, quantity, unit]
+      properties:
+        ingredientProductId: { type: string, format: uuid }
+        quantity: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 1000000 }
+        unit: { type: string, enum: [g, ml, piece] }
+    RecipeInput:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/RecipeItemInput' }
+    Recipe:
+      type: object
+      required: [id, productId, version, items, validFrom]
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        validFrom: { type: string, format: date-time }
+        validTo: { type: string, format: date-time, nullable: true }
+        items: { type: array, items: { $ref: '#/components/schemas/RecipeItemInput' } }
+    LotState:
+      type: string
+      enum: [FROZEN, THAWING, DISPLAY, CONSUMED, EXPIRED, WRITTEN_OFF]
+    ReceiveLotInput:
+      type: object
+      additionalProperties: false
+      required: [productId, lotCode, quantity, unitCost, currency, bestBefore, initialState]
+      properties:
+        productId: { type: string, format: uuid }
+        lotCode: { type: string, minLength: 1, maxLength: 80 }
+        quantity: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 10000000 }
+        unitCost: { type: number, minimum: 0, maximum: 100000000 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        bestBefore: { type: string, format: date-time }
+        initialState: { $ref: '#/components/schemas/LotState' }
+    Lot:
+      type: object
+      required: [id, productId, quantityOnHand, unitCost, currency, receivedAt, bestBefore, state, version]
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        quantityOnHand: { type: number, minimum: 0 }
+        unitCost: { type: number, minimum: 0 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        receivedAt: { type: string, format: date-time }
+        bestBefore: { type: string, format: date-time }
+        state: { $ref: '#/components/schemas/LotState' }
+        stateChangedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        version: { type: integer, minimum: 0 }
+    LotPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Lot' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+    TransitionInput:
+      type: object
+      additionalProperties: false
+      required: [targetState, reason]
+      properties:
+        targetState: { $ref: '#/components/schemas/LotState' }
+        reason: { type: string, minLength: 3, maxLength: 240 }
+    SaleLineInput:
+      type: object
+      additionalProperties: false
+      required: [productId, quantity]
+      properties:
+        productId: { type: string, format: uuid }
+        quantity: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 10000 }
+    SaleInput:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/SaleLineInput' }
+    Sale:
+      type: object
+      required: [id, occurredAt, items, totalCost, currency]
+      properties:
+        id: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        totalCost: { type: number, minimum: 0 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        items:
+          type: array
+          items:
+            type: object
+            required: [productId, quantity, recipeVersion, unitCost, totalCost, allocations]
+            properties:
+              productId: { type: string, format: uuid }
+              quantity: { type: number, minimum: 0, exclusiveMinimum: true }
+              recipeVersion: { type: integer, minimum: 1 }
+              unitCost: { type: number, minimum: 0 }
+              totalCost: { type: number, minimum: 0 }
+              allocations:
+                type: array
+                items:
+                  type: object
+                  required: [ingredientProductId, lotId, quantity, unitCost]
+                  properties:
+                    ingredientProductId: { type: string, format: uuid }
+                    lotId: { type: string, format: uuid }
+                    quantity: { type: number, minimum: 0, exclusiveMinimum: true }
+                    unitCost: { type: number, minimum: 0 }
+    WriteOff:
+      type: object
+      required: [id, lotId, reason, quantity, unitCost, occurredAt]
+      properties:
+        id: { type: string, format: uuid }
+        lotId: { type: string, format: uuid }
+        reason: { type: string, enum: [EXPIRED, DAMAGED, MANUAL] }
+        quantity: { type: number, minimum: 0, exclusiveMinimum: true }
+        unitCost: { type: number, minimum: 0 }
+        occurredAt: { type: string, format: date-time }
+    Problem:
+      type: object
+      required: [type, title, status, correlationId]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string, maxLength: 160 }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string, maxLength: 1000 }
+        instance: { type: string, format: uri-reference }
+        correlationId: { type: string, format: uuid }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: { type: string, maxLength: 160 }
+              code: { type: string, maxLength: 80 }
