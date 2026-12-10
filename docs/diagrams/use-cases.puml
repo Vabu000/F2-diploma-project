@@ -1,0 +1,35 @@
+@startuml
+left to right direction
+actor "Бариста" as Barista
+actor "Адміністратор" as Admin
+actor "OIDC Provider" as IdP
+rectangle "Coffee Shop Resource System" {
+  usecase "Переглянути каталог і партії" as UC1
+  usecase "Перевести партію до DISPLAY" as UC2
+  usecase "Зареєструвати продаж" as UC3
+  usecase "Переглянути FEFO-рекомендацію" as UC4
+  usecase "Керувати товарами й рецептами" as UC5
+  usecase "Прийняти партію" as UC6
+  usecase "Переглянути звіт про списання" as UC7
+  usecase "Автентифікувати запит / перевірити роль" as Auth
+}
+Barista --> UC1
+Barista --> UC2
+Barista --> UC3
+Barista --> UC4
+Admin --> UC1
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
+Admin --> UC5
+Admin --> UC6
+Admin --> UC7
+IdP --> Auth
+UC1 ..> Auth : <<include>>
+UC2 ..> Auth : <<include>>
+UC3 ..> Auth : <<include>>
+UC4 ..> Auth : <<include>>
+UC5 ..> Auth : <<include>>
+UC6 ..> Auth : <<include>>
+UC7 ..> Auth : <<include>>
+@enduml
