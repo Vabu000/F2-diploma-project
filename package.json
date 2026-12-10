@@ -1,0 +1,37 @@
+{
+  "name": "f2-diploma-project",
+  "version": "1.0.0",
+  "description": "Веборієнтована система управління ресурсами кав'ярні з динамічним відстеженням життєвого циклу товарів та FEFO-обліком.",
+  "main": "src/server.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "build:chapter2": "node scripts/build-chapter2-docx.mjs",
+    "build:use-cases": "node scripts/build-use-case-mdj.mjs",
+    "start": "node --env-file=.env src/server.js",
+    "test": "node --test",
+    "test:postgres": "node scripts/run-postgres-tests.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vabu000/F2-diploma-project.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Vabu000/F2-diploma-project/issues"
+  },
+  "homepage": "https://github.com/Vabu000/F2-diploma-project#readme",
+  "dependencies": {
+    "docx": "^9.16.2",
+    "jose": "^6.3.1",
+    "marked": "^18.4.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}

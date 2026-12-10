@@ -23,6 +23,8 @@
 - [OpenAPI 3.0.3 контракт](openapi.yaml)
 - [Алгоритми FEFO, State Machine та списання](algorithms.md)
 - [Вихідний код UML Use Case](diagrams/use-cases.puml)
+- [Нативний проєкт StarUML Use Case](diagrams/use-cases.mdj)
+- [Розділ 2 у Word](../output/chapter-2-architecture.docx)
 - [Розділ 3. Реалізація (Інтерфейс, тестування, деплой)](3_implementation.md)
 - [Загальні Висновки](4_conclusions.md)
 
@@ -34,4 +36,4 @@
 | **Безпека** | OAuth 2.0 / OIDC (JWT tokens) |
 | **Надійність** | PostgreSQL (Read Committed), Docker isolation |
 
-Хмарний документ Google Docs не налаштовано; джерелом Docs-as-Code є файли цього каталогу.
+Джерелом Docs-as-Code є файли цього каталогу. Окремий Word-файл розділу 2 зібрано в каталозі `output/`.

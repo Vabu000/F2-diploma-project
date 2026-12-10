@@ -4,7 +4,7 @@
 
 Для першої версії обрано модульний моноліт. Такий стиль зберігає транзакційну цілісність між продажем, складськими партіями, рухами та списанням і не додає брокер, розподілені транзакції та незалежні процеси розгортання без виміряної потреби. Модулі `Catalog`, `Inventory`, `Lifecycle`, `Sales`, `Reporting` і `Identity/Audit` мають визначені application interfaces та не звертаються напряму до внутрішніх сховищ інших модулів. Рішення та альтернативи зафіксовано в [ADR-001](adr/0001-choice-of-technology.md).
 
-Backend проєктується на NestJS/TypeScript, REST/HTTPS та PostgreSQL. React SPA спілкується лише з API. Domain layer містить правила переходів стану, FEFO та оцінювання списань; application layer координує сценарії; adapters реалізують HTTP, PostgreSQL і зовнішній OIDC. Залежності спрямовані до доменних абстракцій через dependency injection. Схема відповідності вимог подана в [SRS](srs.md).
+Цільовий сервісний стек зафіксовано в ADR як NestJS/TypeScript, REST/HTTPS та PostgreSQL. Виконаний runtime vertical slice наразі використовує Node.js HTTP adapter, параметризований PostgreSQL і OIDC bearer validation; формальне розбиття коду на NestJS модулі ще не зроблено. React SPA спілкується лише з API. Схема відповідності вимог подана в [SRS](srs.md).
 
 Патерни: State Machine для життєвого циклу партії; Repository для ізоляції persistence; Unit of Work/транзакція PostgreSQL для продажу; RBAC guard для доступу; transactional audit event для журналу змін. Event bus або message broker не вводиться до першої версії: фонове списання запускається повторюваним scheduler job із блокуванням кандидатів і ідемпотентним записом у тій самій транзакції.
 
@@ -36,7 +36,7 @@ C4Container
     System_Ext(idp, "OIDC Provider", "Ідентифікація та JWKS")
     System_Boundary(sys, "Coffee Shop Resource System") {
         Container(web, "Web SPA", "React, TypeScript", "Інтерфейс баристи та адміністратора")
-        Container(api, "Application API", "Node.js, NestJS, TypeScript", "REST API, RBAC, бізнес-модулі та scheduler")
+        Container(api, "Application API", "Node.js HTTP adapter, PostgreSQL", "REST API, role checks, business flows and scheduler")
         ContainerDb(db, "Transactional Database", "PostgreSQL 16", "Користувачі/ролі, рецептури, партії, продажі, рухи й аудит")
     }
     Rel(barista, web, "Користується", "HTTPS")
@@ -55,7 +55,7 @@ C4Container
 ```mermaid
 C4Component
     title Компоненти Application API
-    Container_Boundary(api, "Application API — NestJS") {
+    Container_Boundary(api, "Application API — target modular monolith") {
         Component(http, "SalesController", "Inbound adapter", "HTTP DTO, статус-коди та межа API")
         Component(auth, "JwtAuthGuard + RolesGuard", "Security adapter", "Перевірка JWT, ролей і доступу до ресурсу")
         Component(validation, "ValidationPipe", "Input adapter", "Whitelist, типи, межі та відмова від зайвих полів")
@@ -82,6 +82,8 @@ C4Component
 
 **Обов'язки компонентів:** `SalesController` перетворює HTTP запит на DTO та викликає use case; `JwtAuthGuard` перевіряє identity й RBAC; `ValidationPipe` відсікає некоректні DTO; `RegisterSale` створює транзакційну межу; `FefoAllocationPolicy` обирає партії за `best_before`, `received_at`, `id`; `LifecycleStateMachine` перевіряє переходи; порти ізолюють домен від SQL; `Postgres Repositories + UnitOfWork` блокують рядки партій і записують усі зміни; `GlobalExceptionFilter` формує спільну структуру помилки; `StructuredLogger` додає correlation ID та маскує чутливі поля. Авторизація описана у [§2.4](#24-контур-безпеки-application-security), API-сигнатури — у [§2.5](#25-api-contracts-та-топологія-маршрутів), транзакційний алгоритм — у [§2.7](#27-моделювання-та-документування-моделей-даних).
 
+Ця C4 Component діаграма є цільовим поділом відповідальності. Поточний runnable slice ще зібраний в `src/server.js`; окремі NestJS контролери, guards і repositories не заявляються як реалізовані.
+
 ## 2.4 Контур безпеки (Application Security)
 
 ### Автентифікація та авторизація
@@ -100,11 +102,11 @@ C4Component
 
 ### Журналювання та ланцюг постачання
 
-Audit log фіксує суб'єкта, дію, сутність, timestamp, correlation ID і результат без токенів, паролів чи надлишкового payload. Роль DB застосунку не має права видаляти audit rows. Для CI передбачити dependency audit (`npm audit`/відповідний lockfile scanner), secret scanning, статичний аналіз ESLint та image/dependency scan перед релізом. Ці контролі є вимогами до майбутнього runtime/CI, а не вже розгорнутими механізмами; у цій гілці фактично додано лише docs lint workflow.
+Реалізований API перевіряє OIDC bearer signature через discovery/JWKS, issuer, audience, expiry, not-before та дозволені алгоритми; ролі читаються із `roles` або `realm_access.roles`. JSON body обмежено 1 MiB, невідомі DTO поля відхиляються, SQL параметризований, а схема має database checks. Простий process-local rate limit зараз рахується за IP, а не за користувачем. TLS має налаштовуватись на deployment reverse proxy; у цій гілці TLS termination не розгорнуто. Refresh-cookie/CSRF flow, object-level tenant policies для multi-tenant deployment та захист DB audit tables від DELETE ще не реалізовані. GitHub Actions перевіряє runtime tests і Markdown; dependency audit, secret scanning та image scanning не налаштовані.
 
 ### AI Disclosure: AppSec review
 
-- Перевірений контекст: контейнерна та компонентна модель цієї роботи і вимоги SRS; код застосунку ще не реалізований у репозиторії.
+- Перевірений контекст: архітектурна модель, вимоги SRS та runnable backend slice у `src/server.js`.
 - Виявлені ризики в початковій схемі: рольова перевірка без перевірки доступу до конкретного lot/sale створювала б BOLA; токен у `localStorage` збільшував би наслідки XSS; довільні DTO поля створювали б mass assignment; конкурентний sale міг би від'ємити залишок; логи запиту могли б розкрити bearer token.
 - Прийняті зміни: додано `RolesGuard` та object-level policy, DTO whitelist, короткоживучий bearer token у пам'яті, HttpOnly refresh cookie з CSRF-захистом, транзакційне блокування партій та маскування секретів. Додано rate limits, body limit, OIDC claim validation і перелік CI security controls.
 - Відкладено: конкретний Argon2id параметр, бо локальні паролі не зберігаються; реальні ZAP/SAST результати, бо застосунку ще немає. Ці інструменти зазначені як критерії майбутньої перевірки, не як пройдений аудит.
@@ -134,11 +136,11 @@ Audit log фіксує суб'єкта, дію, сутність, timestamp, cor
 - Початковий каркас для рев'ю: базові маршрути без узгодженого формату помилок, меж payload, пагінації та ідемпотентності продажу.
 - Аудит цього каркаса виявив ризик повторного продажу при retry, масового присвоєння у DTO, відсутність 401/403/409/429, відсутність меж для списків і неявне трактування часових полів.
 - Прийняті зміни: ресурсні множинні маршрути, OpenAPI schema constraints, Bearer JWT, cursor-independent page/pageSize з максимумом, `Idempotency-Key`, RFC 7807-подібний error object і кореляційний ID. Сигнатури в таблиці відповідають файлу `openapi.yaml`.
-- Не заявляється: запуску Postman/Newman або live API — бекенд-коду ще немає.
+- Не заявляється: production deployment, frontend/session security, окремий penetration test або навантажувальні результати; OpenAPI/Postman-Newman live contract test ще не налаштований.
 
 ## 2.6 Моделювання користувацьких прецедентів і транзакційних сценаріїв
 
-Вихідний код use case diagram у PlantUML наведено в [`diagrams/use-cases.puml`](diagrams/use-cases.puml). Він задає акторів, межу системи та включення спільної перевірки доступу. Для академічного артефакту діаграму потрібно імпортувати/відтворити у StarUML і зберегти native `.mdj`; текстова схема є відтворюваним джерелом, але сама по собі не є доказом запуску StarUML.
+Джерела діаграми: [PlantUML](diagrams/use-cases.puml) і [нативний StarUML project](diagrams/use-cases.mdj). MDJ містить трьох акторів, сім бізнес-прецедентів, спільний прецедент перевірки автентифікації/ролі, одинадцять actor associations і сім `<<include>>` зв'язків. Тест перевіряє кількість елементів, розміщення у межах subject і відсутність битих JSON посилань. Файл створено під формат StarUML, але цільова машина ще не має встановленого StarUML для візуальної перевірки імпорту.
 
 ### UC-01. Зареєструвати продаж
 
@@ -178,7 +180,7 @@ Audit log фіксує суб'єкта, дію, сутність, timestamp, cor
 
 - Під час перевірки UC-01 виявлено два критичні крайові випадки: часткове списання при нестачі другого інгредієнта та повторне списання після мережевого timeout.
 - Виправлення: усі інгредієнти обробляються в одній DB транзакції; idempotency key та збережений результат узгоджують retry; порядок блокування партій задається стабільно, щоб знизити ризик deadlock.
-- Перевірка очікує integration tests для rollback, concurrent sales і timeout-after-commit; вони не можуть бути підтверджені до реалізації backend.
+- Перевірено Node HTTP integration tests на PGlite та PostgreSQL 16: нестача запасу відкочує всю операцію, однаковий idempotency key повертає первісний результат, а паралельні продажі не від'ємлять залишок. Окремий тест з примусовим мережевим timeout після commit ще не додано.
 
 ## 2.7 Моделювання та документування моделей даних
 
@@ -353,6 +355,6 @@ erDiagram
 
 ### Висновки до розділу 2
 
-Спроєктовано модульний моноліт із чіткими межами React SPA, NestJS API та PostgreSQL. SRS задає унікальні, перевірювані вимоги; C4 діаграми показують контекст, контейнери та компоненти критичного API; ADR фіксує компроміси обраного стека. REST API має машинозчитуваний OpenAPI контракт і зв'язаний із прецедентами та вимогами.
+Спроєктовано модульний моноліт із React SPA, REST API та PostgreSQL. Реалізовано core API flows для каталогу, рецептів, надходжень, переходів партій, FEFO-продажів, списань і звітів; OIDC bearer auth та scheduler працюють у backend процесі. SRS задає перевірювані вимоги; C4 показує цільові межі компонентів; ADR фіксує архітектурні компроміси; API описано в OpenAPI.
 
-Модель даних відокремлює довідники, рецептури, партії, транзакції та append-only історію рухів. FEFO, переходи State Machine й автоматичне списання мають визначені транзакційні межі та сценарії відмови. Архітектура є готовою до початку реалізації як проєктна специфікація; готовність не означає наявності backend, розгорнутого сервісу, пройдених навантажувальних тестів або підтвердженого CI результату.
+Модель даних відокремлює довідники, рецептури, партії, транзакції та історію рухів. Інтеграційні runtime tests перевіряють RBAC, FEFO, ідемпотентність, нестачу запасу, rollback і закінчення строку експозиції на PostgreSQL-сумісній PGlite базі. Немає production deployment чи навантажувального вимірювання 500 RPS/p95 < 200 ms; NestJS-модульна структура і низка deployment/security hardening tasks залишаються наступною інженерною роботою.
