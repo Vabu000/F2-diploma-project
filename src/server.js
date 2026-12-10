@@ -96,8 +96,9 @@ function parseDateRange(url) {
   return {from,to};
 }
 
-export function createApp({ db, authenticate, clock = () => new Date(), logger = console }) {
-  const buckets = new Map();
+export function createApp({ db, authenticate, clock = () => new Date(), logger = console, rateLimitPerMinute = Number(process.env.API_RATE_LIMIT_PER_MINUTE ?? 120) }) {
+  const userBuckets = new Map();
+  const authFailureBuckets = new Map();
   return createHttpServer(async (req, res) => {
     const correlationId = req.headers['x-correlation-id']?.toString().slice(0, 128) || randomUUID();
     res.setHeader('X-Correlation-Id', correlationId);
@@ -115,15 +116,26 @@ export function createApp({ db, authenticate, clock = () => new Date(), logger =
     const send = (status, payload) => { res.writeHead(status); res.end(JSON.stringify(payload)); };
     try {
       if (req.method === 'GET' && url.pathname === '/health') return send(200, { status: 'ok' });
-      const ip = req.socket.remoteAddress ?? 'unknown';
       const currentMinute = Math.floor(Date.now() / 60000);
-      const bucket = buckets.get(ip);
-      if (bucket?.minute === currentMinute && bucket.count >= 120) {
-        res.setHeader('Retry-After', String(60 - Math.floor((Date.now() % 60000) / 1000)));
-        fail(429, 'RATE_LIMITED', 'Request rate limit exceeded.');
+      let user;
+      try {
+        user = await authenticate(req.headers.authorization);
+      } catch (error) {
+        const ip = req.socket.remoteAddress ?? 'unknown';
+        const bucket = authFailureBuckets.get(ip);
+        if (bucket?.minute === currentMinute && bucket.count >= rateLimitPerMinute) {
+          res.setHeader('Retry-After', String(60 - Math.floor((Date.now() % 60000) / 1000)));
+          fail(429, 'RATE_LIMITED', 'Authentication failure rate limit exceeded.');
+        }
+        authFailureBuckets.set(ip, bucket?.minute === currentMinute ? { minute: currentMinute, count: bucket.count + 1 } : { minute: currentMinute, count: 1 });
+        throw error;
       }
-      buckets.set(ip, bucket?.minute === currentMinute ? { minute: currentMinute, count: bucket.count + 1 } : { minute: currentMinute, count: 1 });
-      const user = await authenticate(req.headers.authorization);
+      const bucket = userBuckets.get(user.subject);
+      if (bucket?.minute === currentMinute && bucket.count >= rateLimitPerMinute) {
+        res.setHeader('Retry-After', String(60 - Math.floor((Date.now() % 60000) / 1000)));
+        fail(429, 'RATE_LIMITED', 'Request rate limit exceeded for this user.');
+      }
+      userBuckets.set(user.subject, bucket?.minute === currentMinute ? { minute: currentMinute, count: bucket.count + 1 } : { minute: currentMinute, count: 1 });
       const requireRole = (...roles) => { if (!roles.some((role) => user.roles.includes(role))) fail(403, 'FORBIDDEN', 'The authenticated user does not have the required role.'); };
       const parseBody = async () => {
         const declared = Number(req.headers['content-length'] ?? 0);

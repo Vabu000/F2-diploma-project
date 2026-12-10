@@ -47,7 +47,7 @@ children.push(new Paragraph({
 }));
 children.push(paragraph('Проєкт: система управління ресурсами кав’ярні з FEFO-обліком. Цей документ об’єднує архітектурні рішення, API, модель даних, безпеку та транзакційні сценарії для переходу до реалізації.', { alignment: AlignmentType.CENTER, spacing: { after: 900 } }));
 children.push(new Paragraph({ text: 'Версія документа: 1.0, 10 грудня 2026 року', alignment: AlignmentType.CENTER, spacing: { after: 1000 } }));
-children.push(new Paragraph({ text: 'Статус: проєктна специфікація; backend-код і результати runtime-вимірювань додаються окремо.', alignment: AlignmentType.CENTER, spacing: { after: 1000 } }));
+children.push(new Paragraph({ text: 'Статус: проєктна архітектура з реалізованим Node.js/PostgreSQL runtime slice; ціль 500 RPS і p95 < 200 ms ще не вимірювалася.', alignment: AlignmentType.CENTER, spacing: { after: 1000 } }));
 children.push(new Paragraph({ text: 'Розділ 2. Архітектура та проєктування', heading: HeadingLevel.HEADING_1, pageBreakBefore: true }));
 
 for (const token of tokens) {

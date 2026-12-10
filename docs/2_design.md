@@ -102,7 +102,7 @@ C4Component
 
 ### Журналювання та ланцюг постачання
 
-Реалізований API перевіряє OIDC bearer signature через discovery/JWKS, issuer, audience, expiry, not-before та дозволені алгоритми; ролі читаються із `roles` або `realm_access.roles`. JSON body обмежено 1 MiB, невідомі DTO поля відхиляються, SQL параметризований, а схема має database checks. Простий process-local rate limit зараз рахується за IP, а не за користувачем. TLS має налаштовуватись на deployment reverse proxy; у цій гілці TLS termination не розгорнуто. Refresh-cookie/CSRF flow, object-level tenant policies для multi-tenant deployment та захист DB audit tables від DELETE ще не реалізовані. GitHub Actions перевіряє runtime tests і Markdown; dependency audit, secret scanning та image scanning не налаштовані.
+Реалізований API перевіряє OIDC bearer signature через discovery/JWKS, issuer, audience, expiry, not-before та дозволені алгоритми; ролі читаються із `roles` або `realm_access.roles`. JSON body обмежено 1 MiB, невідомі DTO поля відхиляються, SQL параметризований, а схема має database checks. Process-local API rate limit рахується за автентифікованим користувачем і налаштовується через `API_RATE_LIMIT_PER_MINUTE` (за замовчуванням 120/хв); невдалі автентифікації обмежуються за IP тим самим лімітом. Це обмеження діє лише в одному процесі й не замінює централізований ліміт на production reverse proxy. TLS має налаштовуватись на deployment reverse proxy; у цій гілці TLS termination не розгорнуто. Refresh-cookie/CSRF flow, object-level tenant policies для multi-tenant deployment та захист DB audit tables від DELETE ще не реалізовані. GitHub Actions перевіряє runtime tests і Markdown; dependency audit, secret scanning та image scanning не налаштовані.
 
 ### AI Disclosure: AppSec review
 

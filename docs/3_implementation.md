@@ -14,7 +14,7 @@
 - `GET /api/v1/reports/inventory` та `GET /api/v1/reports/write-offs` — сторінкові звіти;
 - `GET /health` — health probe.
 
-Кожен запит, крім health probe, потребує OIDC bearer token. Під час старту сервер завантажує OpenID discovery metadata, а під час запиту перевіряє JWT через JWKS. Ролі беруться із `roles` або `realm_access.roles`. Немає fallback-режиму з вимкненою автентифікацією.
+Кожен запит, крім health probe, потребує OIDC bearer token. Під час старту сервер завантажує OpenID discovery metadata, а під час запиту перевіряє JWT через JWKS. Ролі беруться із `roles` або `realm_access.roles`. API обмежує швидкість до 120 запитів на хвилину на користувача за замовчуванням (`API_RATE_LIMIT_PER_MINUTE`); невдалі автентифікації рахуються за IP. Ліміт process-local, отже production deployment має додатково налаштувати централізований rate limit на reverse proxy. Немає fallback-режиму з вимкненою автентифікацією.
 
 ## Локальний запуск
 
@@ -27,7 +27,7 @@
 
 ## Runtime-тести
 
-`npm test` запускає Node test runner проти PGlite, PostgreSQL-сумісної in-process бази. Тести проходять повний HTTP шлях і перевіряють OIDC signature/issuer/audience/expiry, доступ за ролями, створення продуктів/рецепту/партій, FEFO-розподіл, повторний idempotent запит, конфлікт ключа з іншим payload, відмову без часткового списання, перехід у DISPLAY, заборону зворотного переходу та ідемпотентне списання простроченої партії. Окремий тест перевіряє цілісність StarUML `.mdj` структури.
+`npm test` запускає Node test runner проти PGlite, PostgreSQL-сумісної in-process бази. Тести проходять повний HTTP шлях і перевіряють OIDC signature/issuer/audience/expiry, доступ за ролями, per-user rate limit і `Retry-After`, створення продуктів/рецепту/партій, FEFO-розподіл, повторний idempotent запит, конфлікт ключа з іншим payload, відмову без часткового списання, перехід у DISPLAY, заборону зворотного переходу та ідемпотентне списання простроченої партії. Окремий тест перевіряє цілісність StarUML `.mdj` структури.
 
 `npm run test:postgres` запускає конкурентний integration test проти PostgreSQL URL з `.env`. GitHub Actions піднімає окремий PostgreSQL 16 service і запускає цей тест у складі `npm test`; три паралельні продажі конкурують за дві FEFO-партії, рівно два успішні списання комітяться, третє повертає 409 без від'ємного залишку.
 

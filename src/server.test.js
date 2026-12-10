@@ -93,3 +93,20 @@ test('REST API enforces roles, FEFO allocation, idempotency, rollback and lifecy
   assert.equal(expired.body.items.find((lot) => lot.id === second.body.id).state, 'EXPIRED');
   assert.equal(expired.body.items.find((lot) => lot.id === second.body.id).quantityOnHand, 0);
 });
+
+test('API rate limit is per authenticated user and returns Retry-After', async (t) => {
+  const pg = new PGlite();
+  const db = { query: (text, values = []) => pg.query(text, values), connect: async () => ({ query: (text, values = []) => pg.query(text, values), release() {} }) };
+  await initializeDatabase(db);
+  const authenticate = async (header) => ({ subject: header.slice(7), roles: ['ADMIN'] });
+  const server = createApp({ db, authenticate, rateLimitPerMinute: 2, logger: { error() {} } });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => { await new Promise((resolve) => server.close(resolve)); await pg.close(); });
+  const call = (subject) => fetch(`http://127.0.0.1:${server.address().port}/api/v1/products`, { headers: { Authorization: `Bearer ${subject}` } });
+  assert.equal((await call('user-a')).status, 200);
+  assert.equal((await call('user-a')).status, 200);
+  const limited = await call('user-a');
+  assert.equal(limited.status, 429);
+  assert.match(limited.headers.get('retry-after'), /^\d+$/);
+  assert.equal((await call('user-b')).status, 200, 'another user from the same IP has an independent bucket');
+});
