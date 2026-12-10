@@ -13,6 +13,7 @@
 - [Use case diagram source](docs/diagrams/use-cases.puml)
 - [StarUML use case project](docs/diagrams/use-cases.mdj)
 - [Chapter 2 Word document](output/chapter-2-architecture.docx)
+- [Combined introduction and chapters 1–2 Word document](output/chapters-1-2.docx)
 
 ## Backend preview
 
@@ -20,4 +21,4 @@
 
 Для локальної бази запустіть `docker compose up -d postgres`, скопіюйте `.env.example` до `.env`, укажіть реальні `OIDC_ISSUER` та `OIDC_AUDIENCE`, встановіть залежності через `npm ci` і запустіть `npm start`. Схема створюється автоматично при старті API. `npm test` виконує перевірки на PGlite; `npm run test:postgres` додатково проганяє FEFO-конкуренцію та захист від oversell на локальному PostgreSQL 16 з `.env`.
 
-Поведінкові тести й конкурентні сценарії проходять на PGlite та PostgreSQL 16. Навантажувальне вимірювання 500 RPS/p95 < 200 ms ще не виконувалося. Розробницький REST adapter використовує Node.js `http`; перенесення його в NestJS модулі лишається технічною роботою.
+Поведінкові тести й конкурентні сценарії проходять на PGlite та PostgreSQL 16. Навантажувальне вимірювання 500 RPS/p95 < 200 ms ще не виконувалося. Розробницький REST adapter використовує Node.js `http`; перенесення його в NestJS модулі лишається технічною роботою. DOCX для вступу та розділів 1–2 генерується командою `npm run build:chapters12`.

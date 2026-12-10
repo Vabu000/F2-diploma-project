@@ -56,6 +56,8 @@ jobs:
         run: npm run build:use-cases
       - name: Rebuild Word chapter
         run: npm run build:chapter2
+      - name: Rebuild combined introduction and chapters 1–2
+        run: npm run build:chapters12
       - name: Run PostgreSQL-compatible API tests
         run: npm test
       - name: Validate OpenAPI contract
