@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1120" viewBox="0 0 1920 1120">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#62758a"/></marker>
+  <filter id="shadow" x="-15%" y="-20%" width="130%" height="145%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#19324a" flood-opacity="0.09"/></filter>
+  <style>text{font-family:Aptos,Arial,sans-serif;fill:#1d3042}.title{font-size:34px;font-weight:700}.subtitle{font-size:19px;fill:#566b80}.usecase{font-size:23px;font-weight:600}.id{font-size:14px;font-weight:700;fill:#5a748d}.actor-label{font-size:19px;font-weight:600}.relation-label{font-size:15px;fill:#52677c}</style>
+</defs>
+<rect width="1920" height="1120" fill="#ffffff"/>
+<text x="960" y="52" text-anchor="middle" class="title">Coffee Shop Resource System</text>
+<text x="960" y="82" text-anchor="middle" class="subtitle">Діаграма прецедентів: актори, бізнес-операції та обов’язкова автентифікація</text>
+<rect x="300" y="112" width="1320" height="960" rx="12" fill="#fbfdff" stroke="#67809a" stroke-width="2.5"/>
+<rect x="300" y="112" width="1320" height="58" rx="12" fill="#edf3f8"/>
+<path d="M300 170H1620" stroke="#d3dee8" stroke-width="1.5"/>
+<text x="960" y="149" text-anchor="middle" font-size="21" font-weight="700" fill="#31506c">МЕЖА СИСТЕМИ</text>
+<path d="M235 465 C425 465, 425 245, 455 245" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M235 465 C425 465, 425 445, 455 445" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M235 465 C425 465, 425 645, 455 645" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M235 465 C425 465, 425 845, 455 845" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M235 825 C425 825, 425 245, 455 245" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M235 825 C425 825, 425 445, 455 445" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M235 825 C425 825, 425 845, 455 845" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M235 825 C425 825, 425 245, 1035 245" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M235 825 C425 825, 425 445, 1035 445" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M235 825 C425 825, 425 645, 1035 645" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M1700 845 C1620 845, 1620 845, 1035 845" fill="none" stroke="#7d90a4" stroke-width="1.7" opacity="0.62"/>
+<path d="M925 279 C980 304, 980 791, 1035 811" fill="none" stroke="#71869b" stroke-width="1.8" stroke-dasharray="7 7" marker-end="url(#arrow)" opacity="0.74"/>
+<path d="M925 679 C980 704, 980 791, 1035 811" fill="none" stroke="#71869b" stroke-width="1.8" stroke-dasharray="7 7" marker-end="url(#arrow)" opacity="0.74"/>
+<path d="M1270 279 C1152.5 304, 1152.5 791, 1035 811" fill="none" stroke="#71869b" stroke-width="1.8" stroke-dasharray="7 7" marker-end="url(#arrow)" opacity="0.74"/>
+<path d="M1270 479 C1152.5 504, 1152.5 791, 1035 811" fill="none" stroke="#71869b" stroke-width="1.8" stroke-dasharray="7 7" marker-end="url(#arrow)" opacity="0.74"/>
+<path d="M925 479 C980 504, 980 791, 1035 811" fill="none" stroke="#71869b" stroke-width="1.8" stroke-dasharray="7 7" marker-end="url(#arrow)" opacity="0.74"/>
+<path d="M925 879 C980 904, 980 791, 1035 811" fill="none" stroke="#71869b" stroke-width="1.8" stroke-dasharray="7 7" marker-end="url(#arrow)" opacity="0.74"/>
+<path d="M1270 679 C1152.5 704, 1152.5 791, 1035 811" fill="none" stroke="#71869b" stroke-width="1.8" stroke-dasharray="7 7" marker-end="url(#arrow)" opacity="0.74"/>
+<g stroke="#31506c" stroke-width="4" stroke-linecap="round" fill="none">
+    <circle cx="145" cy="415" r="18" fill="#ffffff"/>
+    <path d="M145 434V491 M114 458H176 M145 491L121 526 M145 491L169 526"/>
+  </g>
+<text x="145" y="556" text-anchor="middle" class="actor-label">Бариста</text>
+<path d="M180 463H219" stroke="#31506c" stroke-width="3"/>
+<g stroke="#31506c" stroke-width="4" stroke-linecap="round" fill="none">
+    <circle cx="145" cy="775" r="18" fill="#ffffff"/>
+    <path d="M145 794V851 M114 818H176 M145 851L121 886 M145 851L169 886"/>
+  </g>
+<text x="145" y="916" text-anchor="middle" class="actor-label">Адміністратор</text>
+<path d="M180 823H219" stroke="#31506c" stroke-width="3"/>
+<g stroke="#31506c" stroke-width="4" stroke-linecap="round" fill="none">
+    <circle cx="1790" cy="795" r="18" fill="#ffffff"/>
+    <path d="M1790 814V871 M1759 838H1821 M1790 871L1766 906 M1790 871L1814 906"/>
+  </g>
+<text x="1790" y="936" text-anchor="middle" class="actor-label">OIDC Provider</text>
+<path d="M1716 843H1755" stroke="#31506c" stroke-width="3"/>
+<g filter="url(#shadow)"><ellipse cx="690" cy="245" rx="235" ry="72" fill="#ffffff" stroke="#41627f" stroke-width="2.4"/></g>
+<text x="690" y="245" text-anchor="middle" class="usecase"><tspan x="690" dy="0">Переглянути каталог і партії</tspan></text>
+<g filter="url(#shadow)"><ellipse cx="690" cy="645" rx="235" ry="72" fill="#ffffff" stroke="#41627f" stroke-width="2.4"/></g>
+<text x="690" y="645" text-anchor="middle" class="usecase"><tspan x="690" dy="0">Зареєструвати продаж</tspan></text>
+<g filter="url(#shadow)"><ellipse cx="1270" cy="245" rx="235" ry="72" fill="#ffffff" stroke="#41627f" stroke-width="2.4"/></g>
+<text x="1270" y="245" text-anchor="middle" class="usecase"><tspan x="1270" dy="0">Керувати товарами й рецептами</tspan></text>
+<g filter="url(#shadow)"><ellipse cx="1270" cy="445" rx="235" ry="72" fill="#ffffff" stroke="#41627f" stroke-width="2.4"/></g>
+<text x="1270" y="445" text-anchor="middle" class="usecase"><tspan x="1270" dy="0">Прийняти партію</tspan></text>
+<g filter="url(#shadow)"><ellipse cx="690" cy="445" rx="235" ry="72" fill="#ffffff" stroke="#41627f" stroke-width="2.4"/></g>
+<text x="690" y="445" text-anchor="middle" class="usecase"><tspan x="690" dy="0">Перевести партію до DISPLAY</tspan></text>
+<g filter="url(#shadow)"><ellipse cx="690" cy="845" rx="235" ry="72" fill="#ffffff" stroke="#41627f" stroke-width="2.4"/></g>
+<text x="690" y="845" text-anchor="middle" class="usecase"><tspan x="690" dy="0">Переглянути FEFO-рекомендацію</tspan></text>
+<g filter="url(#shadow)"><ellipse cx="1270" cy="645" rx="235" ry="72" fill="#ffffff" stroke="#41627f" stroke-width="2.4"/></g>
+<text x="1270" y="645" text-anchor="middle" class="usecase"><tspan x="1270" dy="0">Переглянути звіт про списання</tspan></text>
+<g filter="url(#shadow)"><ellipse cx="1270" cy="845" rx="235" ry="72" fill="#ffffff" stroke="#41627f" stroke-width="2.4"/></g>
+<text x="1270" y="831" text-anchor="middle" class="usecase"><tspan x="1270" dy="0">Автентифікувати запит і</tspan><tspan x="1270" dy="30">перевірити роль</tspan></text>
+<rect x="1370" y="1040" width="210" height="1" fill="none"/>
+<line x1="1310" y1="1090" x2="1370" y2="1090" stroke="#71869b" stroke-width="1.8" stroke-dasharray="7 7" marker-end="url(#arrow)"/>
+<text x="1380" y="1095" class="relation-label">«include» — обов’язкова перевірка</text>
+</svg>
