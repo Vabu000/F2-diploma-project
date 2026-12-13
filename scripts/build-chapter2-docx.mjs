@@ -7,6 +7,7 @@ import {
   BorderStyle,
   Document,
   HeadingLevel,
+  ImageRun,
   Packer,
   Paragraph,
   ShadingType,
@@ -55,6 +56,24 @@ for (const token of tokens) {
   if (token.type === 'heading') {
     const level = token.depth === 2 ? HeadingLevel.HEADING_2 : token.depth === 3 ? HeadingLevel.HEADING_3 : HeadingLevel.HEADING_4;
     children.push(new Paragraph({ text: plain(token.text), heading: level, keepNext: true }));
+  } else if (token.type === 'paragraph' && token.tokens?.length === 1 && token.tokens[0].type === 'image' && token.tokens[0].href === 'diagrams/use-cases.png') {
+    const imageToken = token.tokens[0];
+    const image = await fs.readFile(path.join(root, 'docs', imageToken.href));
+    children.push(new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 120, after: 80 },
+      children: [new ImageRun({
+        data: image,
+        type: 'png',
+        transformation: { width: 560, height: 327 },
+        altText: { title: 'Діаграма UML Use Case', description: imageToken.text },
+      })],
+    }));
+    children.push(new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 180 },
+      children: [new TextRun({ text: 'Рисунок 2.1 – Діаграма прецедентів системи', font: 'Aptos', size: 18, italics: true })],
+    }));
   } else if (token.type === 'paragraph' || token.type === 'blockquote') {
     children.push(paragraph(token.text));
   } else if (token.type === 'list') {

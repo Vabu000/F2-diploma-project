@@ -12,8 +12,11 @@
 - [Алгоритми критичних вузлів](docs/algorithms.md)
 - [Use case diagram source](docs/diagrams/use-cases.puml)
 - [StarUML use case project](docs/diagrams/use-cases.mdj)
+- [Use Case diagram export (PNG)](docs/diagrams/use-cases.png)
 - [Chapter 2 Word document](output/chapter-2-architecture.docx)
 - [Combined introduction and chapters 1–2 Word document](output/chapters-1-2.docx)
+
+Rebuild the Use Case figure with `npm run build:use-cases-png`; the renderer reads the native StarUML model and does not include the StarUML trial canvas watermark.
 
 ## Backend preview
 

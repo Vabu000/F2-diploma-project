@@ -24,6 +24,7 @@
 - [Алгоритми FEFO, State Machine та списання](algorithms.md)
 - [Вихідний код UML Use Case](diagrams/use-cases.puml)
 - [Нативний проєкт StarUML Use Case](diagrams/use-cases.mdj)
+- [Відрендерена Use Case діаграма (PNG)](diagrams/use-cases.png)
 - [Розділ 2 у Word](../output/chapter-2-architecture.docx)
 - [Розділ 3. Реалізація (Інтерфейс, тестування, деплой)](3_implementation.md)
 - [Загальні Висновки](4_conclusions.md)

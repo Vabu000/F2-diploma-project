@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
-import { AlignmentType, BorderStyle, Document, HeadingLevel, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType } from 'docx';
+import { AlignmentType, BorderStyle, Document, HeadingLevel, ImageRun, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType } from 'docx';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const files = [
@@ -22,6 +22,12 @@ for (const [section, file] of files) {
   for (const token of marked.lexer(markdown)) {
     if (token.type === 'heading' && token.depth === 1) continue;
     if (token.type === 'heading') children.push(new Paragraph({ text: plain(token.text), heading: token.depth === 2 ? HeadingLevel.HEADING_2 : token.depth === 3 ? HeadingLevel.HEADING_3 : HeadingLevel.HEADING_4, keepNext: true }));
+    else if (token.type === 'paragraph' && token.tokens?.length === 1 && token.tokens[0].type === 'image' && token.tokens[0].href === 'diagrams/use-cases.png') {
+      const imageToken = token.tokens[0];
+      const image = await fs.readFile(path.join(root, 'docs', imageToken.href));
+      children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 80 }, children: [new ImageRun({ data: image, type: 'png', transformation: { width: 560, height: 327 }, altText: { title: 'Діаграма UML Use Case', description: imageToken.text } })] }));
+      children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 180 }, children: [new TextRun({ text: 'Рисунок 2.1 – Діаграма прецедентів системи', font: 'Aptos', size: 18, italics: true })] }));
+    }
     else if (token.type === 'paragraph' || token.type === 'blockquote') children.push(new Paragraph({ spacing: { after: 100, line: 290 }, children: [new TextRun({ text: plain(token.text), font: 'Aptos', size: 21 })] }));
     else if (token.type === 'list') for (const item of token.items) children.push(new Paragraph({ bullet: token.ordered ? undefined : { indent: 360 }, numbering: token.ordered ? { reference: 'steps', level: 0 } : undefined, spacing: { after: 60, line: 270 }, children: [new TextRun({ text: plain(item.text), font: 'Aptos', size: 20 })] }));
     else if (token.type === 'table') {
