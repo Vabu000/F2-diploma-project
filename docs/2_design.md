@@ -24,6 +24,8 @@ C4Context
     Rel(erp, idp, "OIDC Authorization Code + PKCE; перевірка JWT/JWKS", "HTTPS")
 ```
 
+![C4 рівень 1: контекст системи обліку ресурсів кав’ярні](diagrams/c4-context.png)
+
 Зовнішні актори й межі відповідають [System Context та вимогам SRS](srs.md#1-призначення-та-межі-системи). Платіжні й фіскальні інтеграції виключені з першого релізу; продаж фіксується як внутрішня облікова подія.
 
 ### Рівень 2: Containers
@@ -45,6 +47,8 @@ C4Container
     Rel(api, db, "SQL із транзакціями та row locks", "PostgreSQL protocol over TLS")
     Rel(api, idp, "Authorization Code + PKCE, OIDC discovery/JWKS", "HTTPS")
 ```
+
+![C4 рівень 2: контейнери системи](diagrams/c4-containers.png)
 
 Зв'язок SPA → API визначено [контрактом OpenAPI](openapi.yaml), API → PostgreSQL — [моделлю даних у §2.7](#27-моделювання-та-документування-моделей-даних). API перевіряє підпис і claims JWT; браузер не має прямого доступу до БД. Протоколи та контейнерні межі відображені на кожній стрілці. Трасування зовнішнього OIDC і ролей задано у [§2.4 AppSec](#24-контур-безпеки-application-security).
 
@@ -79,6 +83,8 @@ C4Component
     Rel(usecase, telemetry, "correlation-scoped events")
     Rel(http, error, "uncaught exception boundary")
 ```
+
+![C4 рівень 3: компоненти Application API](diagrams/c4-components.png)
 
 **Обов'язки компонентів:** `SalesController` перетворює HTTP запит на DTO та викликає use case; `JwtAuthGuard` перевіряє identity й RBAC; `ValidationPipe` відсікає некоректні DTO; `RegisterSale` створює транзакційну межу; `FefoAllocationPolicy` обирає партії за `best_before`, `received_at`, `id`; `LifecycleStateMachine` перевіряє переходи; порти ізолюють домен від SQL; `Postgres Repositories + UnitOfWork` блокують рядки партій і записують усі зміни; `GlobalExceptionFilter` формує спільну структуру помилки; `StructuredLogger` додає correlation ID та маскує чутливі поля. Авторизація описана у [§2.4](#24-контур-безпеки-application-security), API-сигнатури — у [§2.5](#25-api-contracts-та-топологія-маршрутів), транзакційний алгоритм — у [§2.7](#27-моделювання-та-документування-моделей-даних).
 
@@ -317,6 +323,8 @@ erDiagram
         timestamptz occurred_at
     }
 ```
+
+![ERD моделі даних PostgreSQL 16](diagrams/erd.png)
 
 ### Словник сутностей, обмеження й індекси
 

@@ -58,6 +58,8 @@ jobs:
         run: npm run build:use-cases
       - name: Render Use Case figure without trial watermark
         run: npm run build:use-cases-png
+      - name: Render C4 and ERD diagrams
+        run: npm run build:architecture-diagrams
       - name: Rebuild Word chapter
         run: npm run build:chapter2
       - name: Rebuild combined introduction and chapters 1–2

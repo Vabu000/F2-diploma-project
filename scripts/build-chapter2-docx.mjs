@@ -2,14 +2,16 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
+import { imageParagraphs, isDiagramSource, plainMarkdown } from './docx-diagrams.mjs';
 import {
   AlignmentType,
   BorderStyle,
   Document,
   HeadingLevel,
-  ImageRun,
   Packer,
   Paragraph,
+  PageOrientation,
+  SectionType,
   ShadingType,
   Table,
   TableCell,
@@ -22,19 +24,29 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const markdown = await fs.readFile(path.join(root, 'docs/2_design.md'), 'utf8');
 const tokens = marked.lexer(markdown);
 
-function plain(value = '') {
-  return value.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
-}
-
 function paragraph(text, opts = {}) {
   return new Paragraph({
     spacing: { after: 100, line: 290 },
     ...opts,
-    children: [new TextRun({ text: plain(text), font: 'Aptos', size: 21 })],
+    children: [new TextRun({ text: plainMarkdown(text), font: 'Aptos', size: 21 })],
   });
 }
 
-const children = [];
+const sections = [];
+let children = [];
+function finishSection(orientation = PageOrientation.PORTRAIT) {
+  if (!children.length) return;
+  sections.push({
+    properties: {
+      type: SectionType.NEXT_PAGE,
+      page: orientation === PageOrientation.LANDSCAPE
+        ? { size: { orientation }, margin: { top: 600, right: 600, bottom: 600, left: 600 } }
+        : { size: { orientation }, margin: { top: 1134, right: 1134, bottom: 1134, left: 1417 } },
+    },
+    children,
+  });
+  children = [];
+}
 children.push(new Paragraph({
   heading: HeadingLevel.TITLE,
   alignment: AlignmentType.CENTER,
@@ -51,29 +63,36 @@ children.push(new Paragraph({ text: 'Версія документа: 1.0, 10 г
 children.push(new Paragraph({ text: 'Статус: проєктна архітектура з реалізованим Node.js/PostgreSQL runtime slice; ціль 500 RPS і p95 < 200 ms ще не вимірювалася.', alignment: AlignmentType.CENTER, spacing: { after: 1000 } }));
 children.push(new Paragraph({ text: 'Розділ 2. Архітектура та проєктування', heading: HeadingLevel.HEADING_1, pageBreakBefore: true }));
 
-for (const token of tokens) {
+for (let index = 0; index < tokens.length; index += 1) {
+  const token = tokens[index];
+  const figure = await imageParagraphs(root, token);
+  if (figure) {
+    const href = token.tokens?.[0]?.href;
+    if (href === 'diagrams/c4-components.png') {
+      const intro = children.pop();
+      const heading = children.pop();
+      if (heading) figure.unshift(heading);
+      if (intro) figure.splice(1, 0, intro);
+    }
+    let previousContent = index - 1;
+    while (previousContent >= 0 && ['space', 'code'].includes(tokens[previousContent].type)) previousContent -= 1;
+    if (tokens[previousContent]?.type === 'heading' && children.length) figure.unshift(children.pop());
+    finishSection(PageOrientation.PORTRAIT);
+    children.push(...figure);
+    let nextContent = index + 1;
+    while (tokens[nextContent]?.type === 'space') nextContent += 1;
+    if (/diagrams\/c4-(context|containers)\.png$/.test(href ?? '') && tokens[nextContent]?.type === 'paragraph') {
+      children.push(paragraph(tokens[nextContent].text));
+      index = nextContent;
+    }
+    finishSection(PageOrientation.LANDSCAPE);
+    continue;
+  }
+  if (isDiagramSource(token)) continue;
   if (token.type === 'heading' && token.depth === 1) continue;
   if (token.type === 'heading') {
     const level = token.depth === 2 ? HeadingLevel.HEADING_2 : token.depth === 3 ? HeadingLevel.HEADING_3 : HeadingLevel.HEADING_4;
-    children.push(new Paragraph({ text: plain(token.text), heading: level, keepNext: true }));
-  } else if (token.type === 'paragraph' && token.tokens?.length === 1 && token.tokens[0].type === 'image' && token.tokens[0].href === 'diagrams/use-cases.png') {
-    const imageToken = token.tokens[0];
-    const image = await fs.readFile(path.join(root, 'docs', imageToken.href));
-    children.push(new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { before: 120, after: 80 },
-      children: [new ImageRun({
-        data: image,
-        type: 'png',
-        transformation: { width: 560, height: 327 },
-        altText: { title: 'Діаграма UML Use Case', description: imageToken.text },
-      })],
-    }));
-    children.push(new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { after: 180 },
-      children: [new TextRun({ text: 'Рисунок 2.1 – Діаграма прецедентів системи', font: 'Aptos', size: 18, italics: true })],
-    }));
+    children.push(new Paragraph({ text: plainMarkdown(token.text), heading: level, keepNext: true }));
   } else if (token.type === 'paragraph' || token.type === 'blockquote') {
     children.push(paragraph(token.text));
   } else if (token.type === 'list') {
@@ -82,7 +101,7 @@ for (const token of tokens) {
         bullet: token.ordered ? undefined : { indent: 360 },
         numbering: token.ordered ? { reference: 'steps', level: 0 } : undefined,
         spacing: { after: 60, line: 270 },
-        children: [new TextRun({ text: plain(item.text), font: 'Aptos', size: 20 })],
+        children: [new TextRun({ text: plainMarkdown(item.text), font: 'Aptos', size: 20 })],
       }));
     }
   } else if (token.type === 'table') {
@@ -93,7 +112,7 @@ for (const token of tokens) {
         width: { size: Math.floor(9360 / cells.length), type: WidthType.DXA },
         margins: { top: 80, bottom: 80, left: 100, right: 100 },
         shading: rowIndex === 0 ? { type: ShadingType.CLEAR, fill: 'D9EAF7' } : undefined,
-        children: [new Paragraph({ spacing: { after: 0, line: 250 }, children: [new TextRun({ text: plain(cell.text), bold: rowIndex === 0, font: 'Aptos', size: 18 })] })],
+        children: [new Paragraph({ spacing: { after: 0, line: 250 }, children: [new TextRun({ text: plainMarkdown(cell.text), bold: rowIndex === 0, font: 'Aptos', size: 18 })] })],
       })),
     }));
     children.push(new Table({
@@ -127,7 +146,7 @@ const doc = new Document({
     ],
   },
   numbering: { config: [{ reference: 'steps', levels: [{ level: 0, format: 'decimal', text: '%1.', alignment: AlignmentType.START, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] }] },
-  sections: [{ properties: { page: { margin: { top: 1134, right: 1134, bottom: 1134, left: 1417 } } }, children }],
+  sections: (finishSection(PageOrientation.PORTRAIT), sections),
 });
 
 const outDir = path.join(root, 'output');

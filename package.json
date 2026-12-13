@@ -9,6 +9,7 @@
   "scripts": {
     "build:chapter2": "node scripts/build-chapter2-docx.mjs",
     "build:chapters12": "node scripts/build-chapters12-docx.mjs",
+    "build:architecture-diagrams": "node scripts/export-architecture-diagrams.mjs",
     "build:use-cases-png": "node scripts/export-use-cases-png.mjs",
     "build:use-cases": "node scripts/build-use-case-mdj.mjs",
     "start": "node --env-file=.env src/server.js",
